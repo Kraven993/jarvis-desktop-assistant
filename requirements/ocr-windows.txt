@@ -1,0 +1,30 @@
+# The Windows OCR path (`ocr_pdf`): pinned, hash-locked wheels for CPython 3.12 on win_amd64.
+#
+#   .venv\Scripts\python.exe -m pip install --require-hashes --no-deps -r requirements/ocr-windows.txt
+#
+# `pip install -e .[ocr]` installs the same eight distributions by version (see pyproject.toml);
+# this file is the reproducible form of that extra: every wheel is verified against the
+# SHA-256 that PyPI published for it (checked 2026-09-19), so a changed or substituted wheel
+# fails the install instead of being accepted. Nothing else is needed -- the OCR engine and the
+# PDF renderer are Windows components; these packages are only the projection that lets Python
+# call them. They are MIT-licensed (the pywinrt project). `typing_extensions`, which
+# winrt-runtime requires, is already installed with the core dependencies (pydantic).
+#
+# Upgrading: bump all eight together, re-download, and replace every hash. The OCR worker
+# (jarvis/tools/ocr_worker.py) uses exactly these modules and nothing else from winrt.
+winrt-runtime==3.2.1 \
+    --hash=sha256:06510db215d4f0dc45c00fbb1251c6544e91742a0ad928011db33b30677e1576
+winrt-Windows.Data.Pdf==3.2.1 \
+    --hash=sha256:4ab235bb754df62bb467834e57ee748fa71397223b5fc65dc692bf63171b6240
+winrt-Windows.Foundation==3.2.1 \
+    --hash=sha256:45550c5b6c2125cde495c409633e6b1ea5aa1677724e3b95eb8140bfccbe30c9
+winrt-Windows.Foundation.Collections==3.2.1 \
+    --hash=sha256:550dfb8c82fe74d9e0728a2a16a9175cc9e34ca2b8ef758d69b2a398894b698b
+winrt-Windows.Globalization==3.2.1 \
+    --hash=sha256:fa4dbf6b18586e435bdd5d40b8536fe1dfd95810a264a135d121b34e33d39aa5
+winrt-Windows.Graphics.Imaging==3.2.1 \
+    --hash=sha256:066038a96df12c23d6da6a591472436ada50103f575d8a1f802778a044f668c8
+winrt-Windows.Media.Ocr==3.2.1 \
+    --hash=sha256:9984824864b49eb65765f60ea9d910928888efe3cdf5f71f037d6fe9133134f6
+winrt-Windows.Storage.Streams==3.2.1 \
+    --hash=sha256:e4508ee135af53e4fc142876abbf4bc7c2a95edfc7d19f52b291a8499cacd6dc

@@ -1,0 +1,123 @@
+# --- Secrets and local configuration ------------------------------------------
+# Real keys live in .env; only the placeholder template is committed.
+.env
+.env.*
+!.env.example
+config.toml
+*.local.toml
+
+# Google OAuth. Tokens live in ~/.jarvis/google/ (encrypted with DPAPI on Windows),
+# but these patterns catch a client-secret JSON or a token file dropped in the repo
+# by accident -- the one mistake that would publish somebody's account.
+# Note: not a bare "google/", which would silently untrack jarvis/google/.
+client_secret*.json
+credentials*.json
+token*.json
+*.token
+*.pem
+*.key
+*.p12
+*.pfx
+
+# --- Runtime state, databases, logs -------------------------------------------
+# Runtime state lives in ~/.jarvis; never commit it if a path is pointed at the repo.
+.jarvis/
+.jarvis-trash/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+*.bak
+*.backup
+/backups/
+/logs/
+*.log
+audit.jsonl
+
+# --- Models, weights and generated media --------------------------------------
+# Whisper, Piper, Kokoro, openWakeWord and embedding models are downloaded by
+# scripts/fetch_models.py into ~/.jarvis/models; none of them belong in Git.
+# Anchored with a leading slash: a bare "models/" also matched jarvis/models/ (the
+# model router package), silently leaving it out of the repository.
+/models/
+*.onnx
+*.onnx.json
+*.bin
+*.pt
+*.pth
+*.safetensors
+*.gguf
+*.wav
+*.mp3
+*.flac
+*.ogg
+
+# Personal documents and assignment work never belong in the repository.
+*.pdf
+*.docx
+*.pptx
+jarvis-assignments/
+jarvis-demo/
+
+# Design-iteration captures: only the README screenshot is published.
+assets/*
+!assets/state_idle_live.png
+
+# --- Python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+/build/
+/dist/
+/wheels/
+pip-wheel-metadata/
+requirements.lock.txt
+
+# Virtual environments
+.venv/
+/venv/
+/env/
+/ENV/
+
+# Test, lint and type-check caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.dmypy.json
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.cover
+
+# --- Qt / PySide6 -------------------------------------------------------------
+*.qmlc
+*.jsc
+*.pro.user
+*.qrc.depends
+
+# --- Editors and operating systems --------------------------------------------
+.vscode/
+.idea/
+*.code-workspace
+*.swp
+*.swo
+*~
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- Scratch ------------------------------------------------------------------
+/tmp/
+*.tmp

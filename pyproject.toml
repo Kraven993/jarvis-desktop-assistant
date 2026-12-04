@@ -1,0 +1,196 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jarvis"
+version = "0.1.0"
+description = "A voice-driven, tool-using desktop agent."
+readme = "README.md"
+# 3.13/3.14 are excluded on purpose: onnxruntime and ctranslate2 (the CPU engines
+# behind the wake word and speech-to-text) do not publish wheels for them yet, and
+# building either from source on Windows is not a road worth walking.
+requires-python = ">=3.12,<3.13"
+
+dependencies = [
+    # --- foundation -------------------------------------------------------
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",       # 2.6+ for TomlConfigSettingsSource
+    "python-dotenv>=1.0",
+    "typer>=0.12",
+    "rich>=13.7",
+    "httpx>=0.27",                  # Ollama adapter talks plain HTTP; no ollama SDK needed
+    "jsonschema>=4.22",             # validates LLM-supplied tool arguments before execution
+    "psutil>=5.9",                  # `doctor` reports free RAM, which is the binding constraint here
+    # `read_pdf` (text only, never rendering). BSD-3-Clause, a 386 KB pure-Python wheel with no
+    # required dependencies on 3.12 and no published advisories at 6.19; chosen over
+    # pdfminer.six (needs cryptography + charset-normalizer) and PyMuPDF (AGPL, native C
+    # parsing untrusted input). It runs only inside the tool's child process. The <7 ceiling
+    # keeps a major release from changing extraction behaviour under a passing test suite.
+    "pypdf>=6.19,<7",
+]
+
+[project.optional-dependencies]
+# Voice is optional so the text-only `chat` path installs and tests on any machine.
+voice = [
+    "sounddevice>=0.4.7",           # PortAudio bindings; Windows wheels bundle the DLL
+    "numpy>=1.26,<3",
+    "faster-whisper>=1.0",          # pulls ctranslate2 + tokenizers
+    "openwakeword>=0.6",            # pulls onnxruntime; ships a pretrained "hey jarvis" model
+    "kokoro-onnx>=0.4",             # the production TTS voice; runs on the onnxruntime above
+]
+# Reading a PDF that has no text layer -- a scan, or text saved as outlines -- with `ocr_pdf`.
+# Windows only, and offline: the page renderer (Windows.Data.Pdf) and the recogniser
+# (Windows.Media.Ocr) are operating-system components, and these eight wheels (about 1 MB
+# in all, MIT, the pywinrt project) are only the projection that lets Python call them.
+# Pinned exactly and never as a range: they are the whole trust surface added, and the OCR
+# worker uses these modules and no others. `requirements/ocr-windows.txt` is the same set
+# with a SHA-256 per wheel, for `pip install --require-hashes`. No native OCR or PDF library
+# (Tesseract, PDFium, OpenCV, ONNX models) is added.
+ocr = [
+    "winrt-runtime==3.2.1 ; sys_platform == 'win32'",
+    "winrt-Windows.Data.Pdf==3.2.1 ; sys_platform == 'win32'",
+    "winrt-Windows.Foundation==3.2.1 ; sys_platform == 'win32'",
+    "winrt-Windows.Foundation.Collections==3.2.1 ; sys_platform == 'win32'",
+    "winrt-Windows.Globalization==3.2.1 ; sys_platform == 'win32'",
+    "winrt-Windows.Graphics.Imaging==3.2.1 ; sys_platform == 'win32'",
+    "winrt-Windows.Media.Ocr==3.2.1 ; sys_platform == 'win32'",
+    "winrt-Windows.Storage.Streams==3.2.1 ; sys_platform == 'win32'",
+]
+# Cloud LLM. Ollama needs nothing extra (httpx is a core dep).
+gemini = ["google-genai>=1.0"]
+# Signing in to a Google account. `google-auth` arrives transitively with google-genai
+# but is declared here too, because the OAuth path must work without the Gemini extra.
+# `google-auth-oauthlib` is Google's supported helper for the installed-app loopback
+# flow (InstalledAppFlow.run_local_server) -- hand-rolling PKCE and the token exchange
+# is exactly what their guidance says not to do. It pulls oauthlib/requests-oauthlib,
+# both small and pure Python. Account identity comes from the OpenID userinfo endpoint
+# over an AuthorizedSession, which needs nothing beyond google-auth + requests.
+google = [
+    "google-auth>=2.30",
+    "google-auth-oauthlib>=1.2",
+]
+# Reading Google Classroom. `google-api-python-client` is Google's supported client and
+# the only sane way to reach Classroom: the alternative is hand-building REST calls and
+# reimplementing pagination and error semantics against an API that already has a
+# maintained binding. It pulls httplib2, uritemplate and google-api-core -- accepted
+# because it removes far more hand-written HTTP than it adds. Kept in its own extra so
+# a text-only install never pays for it.
+classroom = [
+    "google-auth>=2.30",
+    "google-auth-oauthlib>=1.2",
+    "google-api-python-client>=2.100",
+    # Windows has no system IANA timezone database, so zoneinfo cannot resolve
+    # "Asia/Kolkata" without this. Classroom hands deadlines over in UTC and every
+    # "due tomorrow" answer depends on converting them to the user's zone, so the
+    # google.classroom.timezone setting would otherwise be a trap on the target
+    # platform. A ~350 KB pure-data wheel.
+    "tzdata>=2024.1 ; sys_platform == 'win32'",
+]
+# Reading Google Calendar. Exactly the same dependencies as [classroom] -- one
+# discovery client serves every Google API, and tzdata is needed for the same reason:
+# Windows has no system IANA database, and "what do I have tomorrow" is a question
+# about a named zone. Declared as its own extra so the two integrations can be
+# installed independently, not because either needs anything the other does not.
+calendar = [
+    "google-auth>=2.30",
+    "google-auth-oauthlib>=1.2",
+    "google-api-python-client>=2.100",
+    "tzdata>=2024.1 ; sys_platform == 'win32'",
+]
+# Reading Gmail and Drive. Same dependency set as the other Google integrations --
+# one discovery client serves every Google API. Separate extras so the two can be
+# installed independently; neither needs anything the other does not.
+gmail = [
+    "google-auth>=2.30",
+    "google-auth-oauthlib>=1.2",
+    "google-api-python-client>=2.100",
+    "tzdata>=2024.1 ; sys_platform == 'win32'",
+]
+drive = [
+    "google-auth>=2.30",
+    "google-auth-oauthlib>=1.2",
+    "google-api-python-client>=2.100",
+    "tzdata>=2024.1 ; sys_platform == 'win32'",
+]
+# Controlled browser automation (Phase 4A). Playwright rather than Selenium: it ships
+# its own pinned browser binaries (so "works on my machine" is not a driver-version
+# problem), has a first-class async API that fits the existing asyncio seams, and its
+# auto-waiting removes the sleep-and-hope pattern that makes browser automation flaky.
+# The browser binary itself is NOT a pip dependency -- it is downloaded once with
+# `python -m playwright install chromium`, which `jarvis doctor` checks for.
+browser = ["playwright>=1.44"]
+# Windows SAPI fallback voice, so first run is never silent.
+windows = ["pywin32>=306"]
+# The desktop interface. Qt Quick renders on the GPU scene graph, which is what keeps
+# the core animating smoothly while the CPU is busy transcribing. Essentials rather
+# than the full PySide6 meta-package: it includes QtQuick and saves ~200 MB of addons
+# nothing here uses. qasync runs asyncio on Qt's loop so the pipeline is untouched.
+gui = [
+    "PySide6-Essentials>=6.8",
+    "qasync>=0.27",
+]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[project.scripts]
+jarvis = "jarvis.ui.cli:main"
+
+[project.gui-scripts]
+# gui-scripts rather than scripts: pip builds this against pythonw.exe, so launching
+# it never flashes up a console window.
+jarvis-gui = "jarvis.ui.desktop.app:main"
+
+[tool.setuptools.packages.find]
+include = ["jarvis*"]
+
+[tool.setuptools.package-data]
+# The QML and the bundled wordmark font have to ship beside the Python, or an
+# installed copy has no interface and no identity typeface.
+"jarvis.ui.desktop" = [
+    "qml/*.qml",
+    "qml/qmldir",
+    "qml/assets/*.png",
+    "fonts/*.ttf",
+    "fonts/OFL.txt",
+]
+
+# --- tooling ---------------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = [
+    "B008",    # typer uses function calls in argument defaults by design
+    "SIM108",  # ternaries are not always clearer than an if/else
+]
+
+[tool.mypy]
+python_version = "3.12"
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+# Optional deps are absent in a minimal install; do not fail typing over them.
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+# Phase 11D: a handful of tests document known, tracked completion-semantics gaps with
+# `xfail`. Strict mode means one of those quietly starting to pass -- because a later
+# change fixed it without anyone updating the test -- fails the suite instead of being
+# silently absorbed, so a real fix always gets an explicit acknowledgment here.
+xfail_strict = true
+markers = [
+    "integration: needs a model, a microphone, or the network. Deselected by default.",
+]
+# The default run must be green on a machine with no models, no mic and no API key.
+addopts = "-m 'not integration' -q"

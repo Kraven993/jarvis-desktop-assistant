@@ -1,0 +1,17 @@
+Copyright (c) 2026 Kraven993. All rights reserved.
+
+This software and its source code are proprietary. No licence is granted to use,
+copy, modify, merge, publish, distribute, sublicense or sell copies of this software,
+in whole or in part, without the prior written permission of the copyright holder.
+
+Third-party components keep their own licences, including the bundled Cinzel font
+(SIL Open Font License; see jarvis/ui/desktop/fonts/OFL.txt) and every dependency
+installed from PyPI. Speech, voice and wake-word models are not part of this
+repository; they are downloaded separately under their own terms
+(see docs/voice-models.md).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR ITS USE.
